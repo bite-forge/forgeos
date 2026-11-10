@@ -184,7 +184,8 @@ _detect_internal_panel() {
     status="$(cat "$card/status" 2>/dev/null)"
     if [[ "$status" == "connected" ]]; then
       # card1-eDP-1 → eDP-1
-      name="${card##*/card[0-9]-}"
+      name="${card##*/}"
+      name="${name#card*-}"
       printf '%s' "$name"
       return 0
     fi
@@ -281,4 +282,50 @@ install_wallpapers() {
   else
     warn "Sin imágenes en $src"
   fi
+}
+generate_gpu_lua() {
+    local output="$HOME/.config/forgeos/hardware-gpu.lua"
+    local gpu_info
+
+    mkdir -p "$(dirname "$output")"
+
+    gpu_info="$(lspci | grep -Ei 'VGA|3D|Display')"
+
+    {
+        echo "-- ForgeOS · GPU configuration"
+        echo "-- Generated automatically"
+
+        if grep -qi nvidia <<< "$gpu_info"; then
+            echo 'hl.env("LIBVA_DRIVER_NAME", "nvidia")'
+            echo 'hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")'
+            echo 'hl.env("NVD_BACKEND", "direct")'
+
+        elif grep -qi amd <<< "$gpu_info"; then
+            echo 'hl.env("LIBVA_DRIVER_NAME", "radeonsi")'
+
+        elif grep -qi intel <<< "$gpu_info"; then
+            echo 'hl.env("LIBVA_DRIVER_NAME", "iHD")'
+        fi
+    } > "$output"
+
+    echo "ForgeOS: GPU Lua generated at $output"
+}
+generate_monitors_lua() {
+    local output="$HOME/.config/forgeos/monitors.lua"
+
+    mkdir -p "$(dirname "$output")"
+
+    cat > "$output" <<'EOF'
+-- ForgeOS · Monitor configuration
+-- Generated automatically
+
+hl.monitor({
+    output = "",
+    mode = "preferred",
+    position = "auto",
+    scale = 1,
+})
+EOF
+
+    echo "ForgeOS: Monitor Lua generated at $output"
 }
