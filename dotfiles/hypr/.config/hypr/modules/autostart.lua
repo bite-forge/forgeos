@@ -15,6 +15,12 @@ hl.on("hyprland.start", function()
         "/.config/hypr/scripts/wallpaper.sh"
     )
 
+    -- Notificaciones
+    hl.exec_cmd("mako")
+
+    -- Ventana que pide la contraseña de administrador
+    hl.exec_cmd("systemctl --user start hyprpolkitagent")
+
     -- Bloqueo automático
     hl.exec_cmd("hypridle")
 

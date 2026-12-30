@@ -33,7 +33,6 @@ enable_multilib() {
   warn "Habilitando [multilib] en /etc/pacman.conf"
   run maybe_sudo cp /etc/pacman.conf /etc/pacman.conf.forgeos.bak
   run maybe_sudo sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf
-  run maybe_sudo pacman -Sy
 }
 
 # Actualiza mirrors con reflector (opcional, --mirrors).
@@ -43,7 +42,6 @@ refresh_mirrors() {
   run maybe_sudo cp /etc/pacman.d/mirrorlist /etc/pacman.d/mirrorlist.forgeos.bak
   run maybe_sudo reflector --country Spain,France,Germany --age 12 \
       --protocol https --sort rate --save /etc/pacman.d/mirrorlist
-  run maybe_sudo pacman -Sy
 }
 
 # Instala paquetes de repos oficiales.
@@ -53,7 +51,8 @@ install_repo_packages() {
   local nc=()
   [[ "$NOCONFIRM" == "true" ]] && nc=(--noconfirm)
   log "Instalando ${#pkgs[@]} paquetes de repos…"
-  run maybe_sudo pacman -S --needed "${nc[@]}" "${pkgs[@]}"
+  # -Syu: Arch no admite instalar con la base nueva y el sistema viejo
+  run maybe_sudo pacman -Syu --needed "${nc[@]}" "${pkgs[@]}"
 }
 
 # Bootstrap de paru respetando el flujo de revisión de PKGBUILD.
@@ -74,7 +73,7 @@ ensure_paru() {
   echo "--------------------------------------------------------------------"
   ${PAGER:-less} "$tmp/paru/PKGBUILD" 2>/dev/null || cat "$tmp/paru/PKGBUILD"
   echo "--------------------------------------------------------------------"
-  if confirm "¿PKGBUILD revisado y OK para compilar paru?"; then
+  if confirm_always "¿PKGBUILD revisado y OK para compilar paru?"; then
     ( cd "$tmp/paru" && makepkg -si )
   else
     error "Bootstrap de paru abortado por el operador"

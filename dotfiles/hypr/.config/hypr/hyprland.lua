@@ -9,9 +9,13 @@ local home = os.getenv("HOME")
 dofile(home .. "/.config/forgeos/hardware-gpu.lua")
 dofile(home .. "/.config/forgeos/monitors.lua")
 
+-- Variables de entorno (antes que nada que las use)
+require("modules.environment")
+
 -- Apariencia y animaciones
 require("modules.appearance")
 require("modules.animations")
+require("modules.misc")
 
 -- Entrada
 require("modules.input")

@@ -5,8 +5,6 @@
 # de revisión de PKGBUILD (git clone -> cat PKGBUILD -> makepkg -si).
 
 visual-studio-code-bin
-librewolf-bin
-fnm
 bun-bin
 brave-origin-bin
 bibata-cursor-theme

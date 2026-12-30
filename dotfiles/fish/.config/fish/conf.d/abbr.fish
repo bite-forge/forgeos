@@ -174,15 +174,14 @@ abbr -a uva    'uv add'
 # ⚠️ Los hostnames deben estar en ~/.ssh/config — nunca IPs hardcodeadas.
 # Plantilla para ~/.ssh/config:
 #   Host rpi5
-#       HostName 192.168.1.2
-#       Port 54321
-#       User superuserrpigw
+#       HostName <ip-del-equipo>
+#       Port <puerto>
+#       User <usuario>
 #       IdentityFile ~/.ssh/id_ed25519_rpi5
 
 abbr -a srpi5    'ssh rpi5'        # núcleo 24/7
 abbr -a srpi4    'ssh rpi4'        # nodo web
-abbr -a sumbral  'ssh umbral'      # Proxmox
-abbr -a sworker  'ssh worker'      # worker-vm (inferencia)
+abbr -a sumbral  'ssh umbral'      # inferencia
 
 # rsync con flags útiles
 abbr -a rsy    'rsync -avzhP'

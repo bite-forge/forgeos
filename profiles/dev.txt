@@ -2,7 +2,7 @@
 # Toolchain de desarrollo web. Modos: dev, desktop, full.
 #
 # NOTA NODE: 'nodejs' del repo NO se instala — conflicto de PATH con fnm.
-# Node se gestiona con fnm (profiles/aur.txt): 'fnm install --lts' + 'corepack enable'.
+# Node se gestiona con fnm (más abajo): 'fnm install --lts' + 'corepack enable'.
 
 # editor
 neovim
@@ -10,6 +10,9 @@ obsidian
 
 # study
 anki
+
+# node
+fnm
 
 # python (estándar 2026)
 python
@@ -27,6 +30,7 @@ lazygit
 # navegadores
 firefox
 chromium
+librewolf
 
 # coding agent
 opencode

@@ -115,7 +115,7 @@ case "$CHOSEN" in
 
     *"Información de conexión"*)
         INFO=$(get_network_info)
-        PUBLIC_IP=$(curl -s --max-time 3 ifconfig.me 2>/dev/null || echo "N/A")
+        PUBLIC_IP=$(curl -s --max-time 3 https://ifconfig.me 2>/dev/null || echo "N/A")
         INFO+="  IP Pública: $PUBLIC_IP"
         notify-send -t 10000 "Información de Red" "$INFO"
         ;;

@@ -34,16 +34,12 @@ fi
 
 # Esperar a que hyprpaper esté listo (si se llama muy pronto al inicio)
 for _ in {1..10}; do
-    hyprctl hyprpaper listloaded &>/dev/null && break
+    hyprctl hyprpaper listactive &>/dev/null && break
     sleep 0.3
 done
 
-# Aplicar: precargar + asignar a todos los monitores
-hyprctl hyprpaper preload "$WP" >/dev/null 2>&1 || true
+# Aplicar a todos los monitores (hyprpaper >= 0.8 carga y descarga solo)
 hyprctl hyprpaper wallpaper ",$WP" >/dev/null 2>&1 || true
-
-# Descargar los no usados para liberar RAM
-hyprctl hyprpaper unload unused >/dev/null 2>&1 || true
 
 # Guardar el actual (para que hyprlock use el mismo)
 mkdir -p "$(dirname "$CURRENT_LINK")"

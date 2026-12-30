@@ -57,6 +57,12 @@ confirm() {
   [[ "$ans" =~ ^[sSyY]$ ]]
 }
 
+# --- confirmación que --yes NO puede saltarse (revisiones de seguridad) ---
+confirm_always() {
+  local ASSUME_YES=false
+  confirm "$@"
+}
+
 # --- habilitar servicio systemd solo si su unit existe ---
 enable_service() {
   local svc="$1"

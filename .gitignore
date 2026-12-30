@@ -12,6 +12,10 @@ install-*.log
 # Artefactos de stow
 *.stow-local-ignore
 
+# Estado local: puede contener datos privados
+fish_variables
+inventario-*
+
 # Editor / SO
 .directory
 *.swp

@@ -1,18 +1,19 @@
 function up --description 'Actualización completa del sistema Arch'
-    echo "→ Actualizando mirrorlist..."
-    if command -q reflector
-        sudo reflector --latest 10 --country Spain,France --sort rate --save /etc/pacman.d/mirrorlist
+    if not command -q paru
+        echo "up: falta paru"
+        return 1
     end
 
-    echo
-    echo "→ Actualizando paquetes (pacman + AUR)..."
-    yay -Syu --noconfirm; or return 1
+    # Sin --noconfirm: los cambios del AUR hay que leerlos antes de aceptar.
+    echo "→ Actualizando paquetes (repositorios + AUR)..."
+    paru -Syu; or return 1
 
     echo
-    echo "→ Limpiando paquetes huérfanos..."
+    echo "→ Paquetes huérfanos..."
     set -l orphans (pacman -Qtdq 2>/dev/null)
-    if test -n "$orphans"
-        sudo pacman -Rns $orphans --noconfirm
+    if test (count $orphans) -gt 0
+        # pacman enseña la lista y pregunta antes de borrar
+        sudo pacman -Rns $orphans
     else
         echo "  (ninguno)"
     end

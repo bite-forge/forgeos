@@ -26,9 +26,12 @@ backup_configs() {
     while IFS= read -r -d '' f; do
       rel="${f#"$DOTFILES_DIR/$pkg/"}"
       target="$HOME/$rel"
+      # Si ya apunta al repo (carpeta enlazada por stow), no se toca.
+      [[ "$(readlink -f "$target")" == "$(readlink -f "$f")" ]] && continue
       if [[ -e "$target" && ! -L "$target" ]]; then
         run mkdir -p "$backupdir/$(dirname "$rel")"
-        run cp -a "$target" "$backupdir/$rel"
+        # Se aparta el original: si se queda, stow se niega a enlazar.
+        run mv "$target" "$backupdir/$rel"
       fi
     done < <(find "$DOTFILES_DIR/$pkg" -type f -print0 2>/dev/null)
   done
@@ -44,8 +47,10 @@ stow_dotfiles() {
   command -v stow &>/dev/null || run maybe_sudo pacman -S --needed --noconfirm stow
   local pkg
   for pkg in "${pkgs[@]}"; do
+    # --no-folding: enlaza archivos, no carpetas. Así lo que un programa
+    # guarde en ~/.config no acaba dentro del repo.
     log "stow: $pkg → \$HOME"
-    run stow --dir="$DOTFILES_DIR" --target="$HOME" --restow "$pkg"
+    run stow --no-folding --dir="$DOTFILES_DIR" --target="$HOME" --restow "$pkg"
   done
   ok "Dotfiles enlazados"
 }
@@ -99,7 +104,7 @@ EOF
 
 # ── Fragmento GPU ────────────────────────────────────────────
 generate_gpu_config() {
-  local out="$FORGEOS_GEN_DIR/hardware-gpu.conf"
+  local out="$FORGEOS_GEN_DIR/hardware-gpu.lua"
   run mkdir -p "$FORGEOS_GEN_DIR"
 
   local is_intel=false is_nvidia=false is_amd=false g
@@ -116,15 +121,15 @@ generate_gpu_config() {
     _gpu_udev_rule
     log "GPU config: híbrido Intel(primary)+NVIDIA(offload)"
     write_file "$out" <<'EOF'
-# ── ForgeOS · GPU: híbrido Intel iGPU (primary) + NVIDIA dGPU (offload) ──
-# Generado por el instalador. NO editar a mano — se regenera.
-# Symlinks igpu/dgpu provistos por /etc/udev/rules.d/99-forgeos-gpu.rules
-env = AQ_DRM_DEVICES,/dev/dri/igpu:/dev/dri/dgpu
-env = LIBVA_DRIVER_NAME,nvidia
-env = __GLX_VENDOR_LIBRARY_NAME,nvidia
-env = NVD_BACKEND,direct
+-- ── ForgeOS · GPU: híbrido Intel iGPU (primary) + NVIDIA dGPU (offload) ──
+-- Generado por el instalador. NO editar a mano — se regenera.
+-- Symlinks igpu/dgpu provistos por /etc/udev/rules.d/99-forgeos-gpu.rules
+hl.env("AQ_DRM_DEVICES", "/dev/dri/igpu:/dev/dri/dgpu")
+hl.env("LIBVA_DRIVER_NAME", "nvidia")
+hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
+hl.env("NVD_BACKEND", "direct")
 EOF
-    ok "hardware-gpu.conf (híbrido) → $out"
+    ok "hardware-gpu.lua (híbrido) → $out"
     return 0
   fi
 
@@ -132,11 +137,11 @@ EOF
   if [[ "$is_amd" == "true" ]]; then
     log "GPU config: AMD"
     write_file "$out" <<'EOF'
-# ── ForgeOS · GPU: AMD Radeon ──
-# Generado por el instalador. NO editar a mano — se regenera.
-env = LIBVA_DRIVER_NAME,radeonsi
+-- ── ForgeOS · GPU: AMD Radeon ──
+-- Generado por el instalador. NO editar a mano — se regenera.
+hl.env("LIBVA_DRIVER_NAME", "radeonsi")
 EOF
-    ok "hardware-gpu.conf (AMD) → $out"
+    ok "hardware-gpu.lua (AMD) → $out"
     return 0
   fi
 
@@ -144,11 +149,11 @@ EOF
   if [[ "$is_intel" == "true" ]]; then
     log "GPU config: Intel"
     write_file "$out" <<'EOF'
-# ── ForgeOS · GPU: Intel ──
-# Generado por el instalador. NO editar a mano — se regenera.
-env = LIBVA_DRIVER_NAME,iHD
+-- ── ForgeOS · GPU: Intel ──
+-- Generado por el instalador. NO editar a mano — se regenera.
+hl.env("LIBVA_DRIVER_NAME", "iHD")
 EOF
-    ok "hardware-gpu.conf (Intel) → $out"
+    ok "hardware-gpu.lua (Intel) → $out"
     return 0
   fi
 
@@ -156,19 +161,19 @@ EOF
   if [[ "$is_nvidia" == "true" ]]; then
     log "GPU config: NVIDIA (única)"
     write_file "$out" <<'EOF'
-# ── ForgeOS · GPU: NVIDIA (única) ──
-# Generado por el instalador. NO editar a mano — se regenera.
-env = LIBVA_DRIVER_NAME,nvidia
-env = __GLX_VENDOR_LIBRARY_NAME,nvidia
-env = NVD_BACKEND,direct
+-- ── ForgeOS · GPU: NVIDIA (única) ──
+-- Generado por el instalador. NO editar a mano — se regenera.
+hl.env("LIBVA_DRIVER_NAME", "nvidia")
+hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
+hl.env("NVD_BACKEND", "direct")
 EOF
-    ok "hardware-gpu.conf (NVIDIA) → $out"
+    ok "hardware-gpu.lua (NVIDIA) → $out"
     return 0
   fi
 
-  warn "Sin GPU reconocida — hardware-gpu.conf placeholder"
+  warn "Sin GPU reconocida — hardware-gpu.lua placeholder"
   write_file "$out" <<'EOF'
-# ── ForgeOS · GPU: no detectada ──
+-- ── ForgeOS · GPU: no detectada ──
 EOF
 }
 
@@ -213,7 +218,7 @@ _panel_preferred_mode() {
 #    específica COMENTADA con el modo detectado, para que el
 #    usuario solo descomente y afine el scale si quiere.
 generate_monitors_config() {
-  local out="$FORGEOS_GEN_DIR/monitors.conf"
+  local out="$FORGEOS_GEN_DIR/monitors.lua"
   run mkdir -p "$FORGEOS_GEN_DIR"
 
   local panel mode hint=""
@@ -221,33 +226,33 @@ generate_monitors_config() {
   if [[ -n "$panel" ]]; then
     mode="$(_panel_preferred_mode "$panel" || true)"
     if [[ -n "$mode" ]]; then
-      hint="# Panel detectado: $panel @ ${mode}. Descomenta y ajusta scale si quieres:
-# monitor = $panel, ${mode}@60, 0x0, 1.0"
+      hint="-- Panel detectado: $panel @ ${mode}. Descomenta y ajusta scale si quieres:
+-- hl.monitor({ output = \"$panel\", mode = \"${mode}@60\", position = \"0x0\", scale = 1 })"
       log "Monitor detectado: $panel @ $mode"
     else
-      hint="# Panel detectado: $panel (modo no resuelto).
-# monitor = $panel, preferred, 0x0, 1.0"
+      hint="-- Panel detectado: $panel (modo no resuelto).
+-- hl.monitor({ output = \"$panel\", mode = \"preferred\", position = \"0x0\", scale = 1 })"
       log "Monitor detectado: $panel (sin modo)"
     fi
   else
-    hint="# No se detectó panel interno por sysfs (¿desktop?).
-# Añade tu monitor manualmente si necesitas afinar."
+    hint="-- No se detectó panel interno por sysfs (¿desktop?).
+-- Añade tu monitor manualmente si necesitas afinar."
     log "Monitor: sin panel interno detectado"
   fi
 
   write_file "$out" <<EOF
-# ── ForgeOS · monitors.conf ──
-# Generado por el instalador. NO editar a mano — se regenera.
-# El default de abajo funciona en cualquier panel a resolución
-# nativa sin escalado. Para afinar (scale, posición, refresh),
-# descomenta la línea sugerida o añade la tuya.
+-- ── ForgeOS · monitors.lua ──
+-- Generado por el instalador. NO editar a mano — se regenera.
+-- El default de abajo funciona en cualquier panel a resolución
+-- nativa sin escalado. Para afinar (scale, posición, refresh),
+-- descomenta la línea sugerida o añade la tuya.
 
-# Default universal: resolución preferida, sin scale
-monitor = , preferred, auto, 1
+-- Default universal: resolución preferida, sin scale
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
 
 $hint
 EOF
-  ok "monitors.conf → $out"
+  ok "monitors.lua → $out"
 }
 
 # Copia los wallpapers del repo (assets, no config) a la carpeta

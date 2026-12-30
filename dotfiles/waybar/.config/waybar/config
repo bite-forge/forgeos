@@ -55,8 +55,8 @@
         // Solo muestra los workspaces que existen/están activos.
         // (sin persistent-workspaces → no fuerza vacíos)
         "on-click": "activate",
-        "on-scroll-up":   "hyprctl dispatch workspace e-1",
-        "on-scroll-down": "hyprctl dispatch workspace e+1"
+        "on-scroll-up":   "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'",
+        "on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'"
     },
 
     "hyprland/window": {
@@ -150,6 +150,7 @@
         "format-ethernet":     "󰈀",
         "format-linked":       "󰈀",
         "format-disconnected": "󰤭",
+	"format-disabled": "󰈀 Wifi off", 
         "tooltip-format-wifi":         "  {essid} ({signalStrength}%)\nIP {ipaddr}/{cidr}\nGateway {gwaddr}",
         "tooltip-format-ethernet":     "󰈀 {ifname}\nIP {ipaddr}/{cidr}\nGateway {gwaddr}",
         "tooltip-format-disconnected": "Sin conexión",
