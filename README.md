@@ -3,7 +3,7 @@
 Distro Arch enfocada en desarrollo web. Un núcleo (manifiesto de paquetes + dotfiles)
 consumido por capas de entrega progresivas. Bootstrap desde un Arch limpio con un comando.
 
-> Doc canon completo: `forgeos.md`. Esto es solo el repo de la Capa 1.
+> Esto es solo el repo de la Capa 1. El documento general, `forgeos.md`, no está incluido.
 
 ## Uso rápido
 

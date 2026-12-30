@@ -1,3 +1,8 @@
+# Opciones elegidas en archinstall
+
+Notas para repetir la instalación a mano. No es un archivo que archinstall pueda leer.
+
+```
 Idioma: Spanish
 Localidades:
 es
@@ -22,3 +27,4 @@ Pacman: True
 Paquetes adicionales: git base-devel networkmanager btrfs-progs openssh
 Zona horaria: Europe/Madrid
 NTP: Habilitado
+```

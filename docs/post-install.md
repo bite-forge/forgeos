@@ -42,15 +42,15 @@ Reinicia. El arranque será silencioso y tuigreet aparecerá limpio.
 
 ## 2. Scale del monitor
 
-El instalador genera `~/.config/forgeos/monitors.conf` con el default
+El instalador genera `~/.config/forgeos/monitors.lua` con el default
 universal (`,preferred,auto,1`), que funciona a resolución nativa sin escalado.
 
 Si tu panel necesita escalado (paneles pequeños de alta densidad), descomenta
 la línea sugerida en ese archivo y ajusta el último valor:
 
 ```
-# 1.0 = sin escala | 1.25 = 125% | 1.5 = 150%
-monitor = eDP-1, 1920x1080@60, 0x0, 1.25
+-- 1.0 = sin escala | 1.25 = 125% | 1.5 = 150%
+hl.monitor({ output = "eDP-1", mode = "1920x1080@60", position = "0x0", scale = 1.25 })
 ```
 
 Aplica con `hyprctl reload` o relog.
@@ -66,9 +66,11 @@ a ciegas puede cortar WireGuard/SSH). Configúralo a conciencia:
 # ejemplo base workstation — ajusta a tus necesidades
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
-sudo ufw allow 51820/udp   # WireGuard, si aplica
 sudo ufw enable
+sudo systemctl enable --now ufw.service   # en Arch, sin esto no arranca solo
 ```
+
+Un cliente de WireGuard no necesita abrir ningún puerto.
 
 ---
 
@@ -111,7 +113,6 @@ git config --global user.email "tu@email"
 ## 7. Servicios que requieren re-login
 
 Tras la instalación, re-loguea o reinicia para aplicar:
-- Grupo `docker` (docker sin sudo)
 - Shell por defecto (fish)
 - Display manager (greetd)
 

@@ -24,8 +24,9 @@ hl.on("hyprland.start", function()
     -- Bloqueo automático
     hl.exec_cmd("hypridle")
 
-    -- Historial del portapapeles
-    hl.exec_cmd("wl-paste --type text --watch cliphist store")
+    -- Historial del portapapeles. Se vacía en cada inicio de sesión:
+    -- guarda en disco todo lo copiado, también contraseñas.
+    hl.exec_cmd("cliphist wipe; wl-paste --type text --watch cliphist store")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
 
     -- Aplicación de estudio

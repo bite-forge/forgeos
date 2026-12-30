@@ -11,11 +11,32 @@ if [[ -z "${REPO_DIR:-}" ]]; then
   source "$REPO_DIR/lib/utils.sh"
 fi
 
+# tuigreet + Hyprland. Solo sustituye la config de fábrica de greetd (agreety):
+# si el usuario ya tiene la suya, no se toca.
+configure_greetd() {
+  local conf="${GREETD_CONF:-/etc/greetd/config.toml}"
+  command -v tuigreet &>/dev/null && command -v start-hyprland &>/dev/null || return 0
+  if [[ -f "$conf" ]] && ! grep -Eq '^[[:space:]]*command[[:space:]]*=.*agreety' "$conf"; then
+    ok "greetd ya configurado — sin cambios"
+    return 0
+  fi
+  [[ -f "$conf" ]] && run maybe_sudo cp "$conf" "$conf.forgeos.bak"
+  write_file "$conf" --sudo <<'EOF'
+# Generado por ForgeOS
+[terminal]
+vt = 1
+
+[default_session]
+command = "tuigreet --time --cmd start-hyprland"
+user = "greeter"
+EOF
+  ok "greetd configurado con tuigreet + Hyprland"
+}
+
 post_install() {
   log "== Post-install =="
 
   # 1. Servicios systemd (solo si la unit existe)
-  enable_service docker.service
   enable_service greetd.service
   enable_service bluetooth.service
   enable_service tlp.service
@@ -24,15 +45,20 @@ post_install() {
   # systemd-oomd viene con systemd: habilitar el manejador de OOM en userspace
   enable_service systemd-oomd.service
 
-  # 2. Docker sin sudo (grupo docker)
-  if getent group docker &>/dev/null; then
-    if id -nG "$USER" | grep -qw docker; then
-      ok "Usuario ya en grupo docker"
-    else
-      log "Añadiendo $USER al grupo docker (requiere re-login)"
-      run maybe_sudo usermod -aG docker "$USER"
-    fi
+  # 2. Docker: instalado pero apagado, y sin añadir el usuario al grupo
+  #    'docker', que equivale a ser root sin contraseña.
+  if command -v docker &>/dev/null; then
+    log "Docker queda apagado. Para usarlo: sudo systemctl start docker"
   fi
+
+  # Agente SSH de usuario: config.fish apunta a su socket
+  if systemctl --user cat ssh-agent.service &>/dev/null; then
+    run systemctl --user enable ssh-agent.service
+  else
+    warn "ssh-agent.service no presente — salto"
+  fi
+
+  configure_greetd
 
   # 3. Git global (solo si no está configurado; no interactivo)
   if ! git config --global user.name &>/dev/null; then

@@ -8,7 +8,6 @@ set -euo pipefail
 
 # Comando del menú centralizado (cambiar aquí si se sustituye wofi).
 menu()  { wofi --dmenu -i --prompt "$1" --width 340 --height 360; }
-menu_pw() { wofi --dmenu -i --password --prompt "$1" --width 340 --height 120; }
 
 # ── Helpers ─────────────────────────────────────────────────────────────────
 get_network_info() {
@@ -86,11 +85,13 @@ case "$CHOSEN" in
                 && notify-send "WiFi" "Conectado a $SSID" \
                 || notify-send "WiFi" "Error al conectar a $SSID"
         else
-            PASSWORD=$(menu_pw "Contraseña para $SSID")
-            if [[ -n "${PASSWORD:-}" ]]; then
-                nmcli dev wifi connect "$SSID" password "$PASSWORD" >/dev/null 2>&1 \
-                    && notify-send "WiFi" "Conectado a $SSID" \
-                    || notify-send "WiFi" "Error al conectar a $SSID"
+            # La contraseña se pide en una terminal: pasada como argumento
+            # la podrían ver otros procesos.
+            kitty -e nmcli --ask dev wifi connect "$SSID" || true
+            if nmcli -t -f NAME connection show --active | grep -Fxq -- "$SSID"; then
+                notify-send "WiFi" "Conectado a $SSID"
+            else
+                notify-send "WiFi" "No se pudo conectar a $SSID"
             fi
         fi
         ;;

@@ -26,8 +26,8 @@ if status is-interactive
     set -gx MANPAGER 'less -R --use-color -Dd+r -Du+b'
     set -gx LESS     '-R --use-color'
 
-    # SSH
-    set -gx SSH_AUTH_SOCK "$XDG_RUNTIME_DIR/ssh-agent.socket"
+    # SSH: usa el agente de usuario, salvo que ya venga otro (p. ej. reenviado)
+    set -q SSH_AUTH_SOCK; or set -gx SSH_AUTH_SOCK "$XDG_RUNTIME_DIR/ssh-agent.socket"
 
     # ── Colores LS con vivid (si está instalado) ────────────────
     if command -q vivid
